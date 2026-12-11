@@ -97,8 +97,9 @@ evaluation work on GPU 1.
 
 ### Serving manifest
 
-Before starting vLLM, `serve.sh` writes `logs/serving-<port>.json` (override with
-`SERVING_MANIFEST`). It records what clients cannot observe from the endpoint:
+Before starting vLLM, `serve.sh` writes a timestamped manifest,
+`logs/serving-<port>-<UTC time>.json`, and points `logs/serving-<port>.json` at it,
+so earlier launches keep their records (override the path with `SERVING_MANIFEST`). It records what clients cannot observe from the endpoint:
 model and pinned revision, this repository's commit and whether it had
 uncommitted changes, vLLM and torch versions, dtype, context length, concurrency,
 GPU and all extra flags. Clients should copy it into their run records and

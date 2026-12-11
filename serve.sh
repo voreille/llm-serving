@@ -52,7 +52,12 @@ GPU=${GPU:-0}
 HOST=${HOST:-127.0.0.1}
 PORT=${PORT:-8000}
 export HF_HOME=${HF_HOME:-$HOME/.cache/huggingface}
-SERVING_MANIFEST=${SERVING_MANIFEST:-logs/serving-$PORT.json}
+# One manifest per launch; logs/serving-<port>.json links to the latest one.
+link_manifest=false
+if [[ -z "${SERVING_MANIFEST:-}" ]]; then
+  SERVING_MANIFEST=logs/serving-$PORT-$(date -u +%Y%m%dT%H%M%SZ).json
+  link_manifest=true
+fi
 
 auth="no API key"
 [[ -n "${VLLM_API_KEY:-}" ]] && auth="API key required"
@@ -72,6 +77,9 @@ uv run --frozen python scripts/write_manifest.py \
   --gpu-memory-utilization "$GPU_MEMORY_UTILIZATION" \
   "${api_key_flag[@]}" \
   -- "${extra_args[@]}"
+if $link_manifest; then
+  ln -sfn "$(basename "$SERVING_MANIFEST")" "logs/serving-$PORT.json"
+fi
 CUDA_VISIBLE_DEVICES=$GPU exec uv run --frozen vllm serve "$MODEL" \
   --revision "$REVISION" \
   --host "$HOST" \
