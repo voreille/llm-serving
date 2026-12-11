@@ -2,7 +2,8 @@
 # Serve one model with vLLM on an OpenAI-compatible endpoint.
 # Usage: ./serve.sh models/<model>.env
 # Overridable from the environment: GPU, HOST, PORT, MAX_MODEL_LEN, MAX_NUM_SEQS,
-# GPU_MEMORY_UTILIZATION, HF_HOME. If VLLM_API_KEY is set, vLLM requires it on /v1.
+# GPU_MEMORY_UTILIZATION, HF_HOME, SERVING_MANIFEST. If VLLM_API_KEY is set, vLLM
+# requires it on /v1.
 set -euo pipefail
 
 if [[ $# -ne 1 || ! -f "$1" ]]; then
@@ -51,10 +52,26 @@ GPU=${GPU:-0}
 HOST=${HOST:-127.0.0.1}
 PORT=${PORT:-8000}
 export HF_HOME=${HF_HOME:-$HOME/.cache/huggingface}
+SERVING_MANIFEST=${SERVING_MANIFEST:-logs/serving-$PORT.json}
 
 auth="no API key"
 [[ -n "${VLLM_API_KEY:-}" ]] && auth="API key required"
 echo "Serving $MODEL@$REVISION on http://$HOST:$PORT (GPU $GPU, max_model_len $MAX_MODEL_LEN, $auth)"
+api_key_flag=()
+[[ -n "${VLLM_API_KEY:-}" ]] && api_key_flag=(--api-key-required)
+uv run --frozen python scripts/write_manifest.py \
+  --output "$SERVING_MANIFEST" \
+  --preset "$preset_file" \
+  --model "$MODEL" \
+  --revision "$REVISION" \
+  --host "$HOST" \
+  --port "$PORT" \
+  --gpu "$GPU" \
+  --max-model-len "$MAX_MODEL_LEN" \
+  --max-num-seqs "$MAX_NUM_SEQS" \
+  --gpu-memory-utilization "$GPU_MEMORY_UTILIZATION" \
+  "${api_key_flag[@]}" \
+  -- "${extra_args[@]}"
 CUDA_VISIBLE_DEVICES=$GPU exec uv run --frozen vllm serve "$MODEL" \
   --revision "$REVISION" \
   --host "$HOST" \

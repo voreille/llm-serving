@@ -95,6 +95,17 @@ Clients pass the same key: `check_endpoint.py` reads `VLLM_API_KEY`, `curl` need
 With WeightLab on the same node, keep the LLM on GPU 0 and the target-model and
 evaluation work on GPU 1.
 
+### Serving manifest
+
+Before starting vLLM, `serve.sh` writes `logs/serving-<port>.json` (override with
+`SERVING_MANIFEST`). It records what clients cannot observe from the endpoint:
+model and pinned revision, this repository's commit and whether it had
+uncommitted changes, vLLM and torch versions, dtype, context length, concurrency,
+GPU and all extra flags. Clients should copy it into their run records and
+cross-check it against the live endpoint: `GET /version` (vLLM version, no auth)
+and `GET /v1/models` (served model id and actual `max_model_len`). Serve from a
+clean checkout for any run whose results you intend to report.
+
 ## 3. Test the endpoint
 
 In another shell, once the server is ready:
