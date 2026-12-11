@@ -7,6 +7,7 @@ serving, not model quality.
 
 import argparse
 import json
+import os
 import sys
 import time
 from typing import Any
@@ -108,7 +109,11 @@ def check_tools(client: OpenAI, model: str, max_tokens: int, strict: bool) -> No
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
-    parser.add_argument("--api-key", default="EMPTY")
+    parser.add_argument(
+        "--api-key",
+        default=os.environ.get("VLLM_API_KEY", "EMPTY"),
+        help="defaults to $VLLM_API_KEY, else EMPTY",
+    )
     parser.add_argument("--model", help="defaults to the first served model")
     parser.add_argument("--max-tokens", type=int, default=8192)
     parser.add_argument("--reasoning-effort", help="e.g. low, medium, xhigh (model-specific)")

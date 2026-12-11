@@ -2,7 +2,7 @@
 # Serve one model with vLLM on an OpenAI-compatible endpoint.
 # Usage: ./serve.sh models/<model>.env
 # Overridable from the environment: GPU, HOST, PORT, MAX_MODEL_LEN, MAX_NUM_SEQS,
-# GPU_MEMORY_UTILIZATION, HF_HOME.
+# GPU_MEMORY_UTILIZATION, HF_HOME. If VLLM_API_KEY is set, vLLM requires it on /v1.
 set -euo pipefail
 
 if [[ $# -ne 1 || ! -f "$1" ]]; then
@@ -52,7 +52,9 @@ HOST=${HOST:-127.0.0.1}
 PORT=${PORT:-8000}
 export HF_HOME=${HF_HOME:-$HOME/.cache/huggingface}
 
-echo "Serving $MODEL@$REVISION on http://$HOST:$PORT (GPU $GPU, max_model_len $MAX_MODEL_LEN)"
+auth="no API key"
+[[ -n "${VLLM_API_KEY:-}" ]] && auth="API key required"
+echo "Serving $MODEL@$REVISION on http://$HOST:$PORT (GPU $GPU, max_model_len $MAX_MODEL_LEN, $auth)"
 CUDA_VISIBLE_DEVICES=$GPU exec uv run --frozen vllm serve "$MODEL" \
   --revision "$REVISION" \
   --host "$HOST" \

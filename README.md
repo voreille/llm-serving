@@ -70,8 +70,27 @@ GPU=1 PORT=8001 MAX_MODEL_LEN=32768 ./serve.sh models/qwen3.8-27b.env
 | `GPU_MEMORY_UTILIZATION` | preset | Fraction of GPU memory vLLM may use |
 | `HF_HOME` | `~/.cache/huggingface` | Hugging Face cache location |
 
-The server binds to localhost and has no authentication. Do not expose it on a
-public interface; use an SSH tunnel to reach it from another machine.
+The server binds to localhost. Do not expose it on a public interface; use an SSH
+tunnel to reach it from another machine.
+
+### API key (recommended on shared machines)
+
+Binding to localhost does not stop other users of the same machine from using
+the server. If you set `VLLM_API_KEY`, vLLM requires it as a bearer token on
+`/v1` endpoints. (Other routes, such as `/health` and `/metrics`, stay
+unauthenticated.) The variable keeps the key off the command line, where other
+users could see it with `ps`.
+
+```bash
+mkdir -p ~/.config/llm-serving
+(umask 077; openssl rand -hex 32 > ~/.config/llm-serving/api_key)   # once, private
+export VLLM_API_KEY=$(cat ~/.config/llm-serving/api_key)
+./serve.sh models/qwen3.8-27b.env
+```
+
+Clients pass the same key: `check_endpoint.py` reads `VLLM_API_KEY`, `curl` needs
+`-H "Authorization: Bearer $VLLM_API_KEY"`, and the OpenAI client takes
+`api_key=...`. Never put the key in a preset or commit it.
 
 With WeightLab on the same node, keep the LLM on GPU 0 and the target-model and
 evaluation work on GPU 1.
