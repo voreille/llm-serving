@@ -140,6 +140,12 @@ To add a model, copy a preset, set `MODEL`, pin `REVISION` to a commit (from
 `https://huggingface.co/api/models/<id>`) and take the flags from the model's
 vLLM recipe or model card.
 
+Presets are data, not shell scripts: `serve.sh` reads plain `KEY=VALUE` lines
+(comments and blank lines allowed), accepts only the keys above, never evaluates
+values, and splits `EXTRA_ARGS` on whitespace without glob expansion. Arguments
+whose value contains spaces (e.g. JSON for `--hf-overrides`) are therefore not
+supported in a preset.
+
 ## Upgrading vLLM
 
 1. Set the new version in `pyproject.toml` (`vllm==...` and the `vllm-cu129`
