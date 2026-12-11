@@ -81,3 +81,15 @@ Decision: pending — whether MTP becomes the default preset.
 
 Process finding: `logs/serving-<port>.json` was overwritten on relaunch, losing the
 plain-decoding manifest. Fixed in `3991603` (one timestamped manifest per launch).
+
+## 2026-12-11 — Decision: MTP is the default preset
+
+Based on the MTP benchmark above (2.27× single-stream throughput, strict endpoint
+checks passing), `models/qwen3.8-27b.env` now enables MTP speculative decoding.
+Plain decoding moved to `models/qwen3.8-27b-nomtp.env`; `qwen3.8-27b-mtp.env` was
+removed.
+
+Naming note for earlier entries: up to this entry, `qwen3.8-27b.env` meant plain
+decoding (now `qwen3.8-27b-nomtp.env`) and `qwen3.8-27b-mtp.env` meant the MTP
+preset (now `qwen3.8-27b.env`). Serving manifests record the full flags, so runs
+remain identifiable regardless of preset names.

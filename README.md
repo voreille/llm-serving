@@ -184,11 +184,13 @@ Results behind these choices are in [docs/progress.md](docs/progress.md).
   tool-call and thinking formats.
 - `MAX_MODEL_LEN=131072`: the native context is 262,144 tokens; 128k leaves a
   large KV pool on one H100. Raise it if the startup log shows enough KV capacity.
+- `--speculative-config {"method":"mtp","num_speculative_tokens":3}`: MTP
+  speculative decoding with the checkpoint's built-in draft head (default).
+  ~2.3× faster single-stream generation in our benchmark; same output
+  distribution, but outputs are not bit-identical to plain decoding.
 
-`models/qwen3.8-27b-mtp.env` is identical plus MTP speculative decoding with the
-checkpoint's built-in draft head (`--speculative-config
-{"method":"mtp","num_speculative_tokens":3}`): ~2.3× faster single-stream
-generation in our benchmark, same output distribution, not bit-identical outputs.
+`models/qwen3.8-27b-nomtp.env` is identical without MTP, for comparisons or if
+speculative decoding causes problems.
 
 Sampling and reasoning settings are chosen by the client per request. The model
 card recommends `temperature=1.0, top_p=0.95, top_k=20` in thinking mode and
