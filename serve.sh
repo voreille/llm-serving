@@ -9,7 +9,7 @@ if [[ $# -ne 1 || ! -f "$1" ]]; then
   echo "usage: $0 models/<model>.env" >&2
   exit 2
 fi
-preset_file=$1
+preset_file=$(realpath "$1")
 cd "$(dirname "$0")"
 
 # Presets are parsed as KEY=VALUE data, never sourced or evaluated.
