@@ -1,6 +1,8 @@
 """Smoke-test a running OpenAI-compatible endpoint: models, reasoning chat and tool calls.
 
-Exits non-zero if any check fails. This checks serving, not model quality.
+Exits non-zero if any check fails. With --strict, a missing parsed reasoning field
+and a final tool answer that ignores the tool result also fail. This checks
+serving, not model quality.
 """
 
 import argparse
@@ -25,6 +27,12 @@ WEATHER_TOOL = {
 }
 
 
+def soft_failure(message: str, strict: bool) -> None:
+    if strict:
+        raise RuntimeError(message)
+    print(f"warning: {message} (use --strict to fail)")
+
+
 def reasoning_text(message: Any) -> str | None:
     # vLLM has used both field names for the parsed reasoning.
     for field in ("reasoning_content", "reasoning"):
@@ -44,7 +52,9 @@ def check_models(client: OpenAI) -> str:
     return models[0]
 
 
-def check_chat(client: OpenAI, model: str, max_tokens: int, effort: str | None) -> None:
+def check_chat(
+    client: OpenAI, model: str, max_tokens: int, effort: str | None, strict: bool
+) -> None:
     start = time.monotonic()
     extra = {"reasoning_effort": effort} if effort else {}
     response = client.chat.completions.create(
@@ -64,10 +74,10 @@ def check_chat(client: OpenAI, model: str, max_tokens: int, effort: str | None) 
     if not message.content:
         raise RuntimeError("empty answer; raise --max-tokens if finish_reason is 'length'")
     if reasoning is None:
-        print("[chat] warning: no separate reasoning field; check --reasoning-parser")
+        soft_failure("no separate reasoning field; check --reasoning-parser", strict)
 
 
-def check_tools(client: OpenAI, model: str, max_tokens: int) -> None:
+def check_tools(client: OpenAI, model: str, max_tokens: int, strict: bool) -> None:
     messages: list[dict[str, Any]] = [
         {"role": "user", "content": "What is the temperature in Lausanne? Use the tool."}
     ]
@@ -92,7 +102,7 @@ def check_tools(client: OpenAI, model: str, max_tokens: int) -> None:
     answer = (second.choices[0].message.content or "").strip()
     print(f"[tools] final answer: {answer[:500]}")
     if "12.5" not in answer:
-        print("[tools] warning: final answer does not quote the tool result")
+        soft_failure("final answer does not quote the tool result (12.5)", strict)
 
 
 def main() -> int:
@@ -103,6 +113,11 @@ def main() -> int:
     parser.add_argument("--max-tokens", type=int, default=8192)
     parser.add_argument("--reasoning-effort", help="e.g. low, medium, xhigh (model-specific)")
     parser.add_argument("--skip-tools", action="store_true")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="fail when reasoning is not parsed or the tool result is not used",
+    )
     parser.add_argument("--timeout", type=float, default=600.0)
     args = parser.parse_args()
 
@@ -113,9 +128,14 @@ def main() -> int:
     except Exception as error:
         print(f"[models] FAILED: {error}")
         return 1
-    checks = [("chat", lambda: check_chat(client, model, args.max_tokens, args.reasoning_effort))]
+    checks = [
+        (
+            "chat",
+            lambda: check_chat(client, model, args.max_tokens, args.reasoning_effort, args.strict),
+        )
+    ]
     if not args.skip_tools:
-        checks.append(("tools", lambda: check_tools(client, model, args.max_tokens)))
+        checks.append(("tools", lambda: check_tools(client, model, args.max_tokens, args.strict)))
     for name, check in checks:
         try:
             check()

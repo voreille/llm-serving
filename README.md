@@ -87,8 +87,10 @@ uv run python scripts/check_endpoint.py
 It checks that `/v1/models` lists the model, that a chat completion returns an
 answer with the reasoning parsed into a separate field, and that a tool call
 round trip works (the model calls a dummy tool and uses its result). It exits
-non-zero on failure. Options: `--base-url`, `--model`, `--max-tokens`,
-`--reasoning-effort`, `--skip-tools`.
+non-zero on failure. By default a missing reasoning field and a final answer that
+ignores the tool result are warnings; use `--strict` to make them failures, e.g.
+before relying on a new model or vLLM version. Options: `--base-url`, `--model`,
+`--max-tokens`, `--reasoning-effort`, `--skip-tools`, `--strict`.
 
 Manual checks:
 
