@@ -152,7 +152,27 @@ print(message.content)
 print(getattr(message, "reasoning_content", None) or (message.model_extra or {}).get("reasoning"))
 ```
 
+## Benchmarking
+
+`vllm bench serve` is a load-generating client shipped with vLLM: it sends
+requests to the running server and reports throughput and latency. It does not
+start a server. A single-stream run, matching a serial agent loop:
+
+```bash
+uv run vllm bench serve --model Qwen/Qwen3.8-27B --dataset-name random \
+  --random-input-len 2000 --random-output-len 1000 --ignore-eos \
+  --num-prompts 10 --num-warmups 1 --max-concurrency 1 --temperature 1.0 \
+  --save-result --result-dir logs/bench --result-filename <preset>-c1.json
+```
+
+Key numbers: output token throughput, mean TPOT (time per output token) and, with
+speculative decoding, acceptance length. Random prompts understate speculative
+acceptance, so confirm on a real prompt with `scripts/check_endpoint.py`. Record
+results in [docs/progress.md](docs/progress.md).
+
 ## Model presets
+
+Results behind these choices are in [docs/progress.md](docs/progress.md).
 
 `models/qwen3.8-27b.env` follows the
 [vLLM recipe](https://recipes.vllm.ai/Qwen/Qwen3.8-27B) for text serving:
@@ -164,6 +184,11 @@ print(getattr(message, "reasoning_content", None) or (message.model_extra or {})
   tool-call and thinking formats.
 - `MAX_MODEL_LEN=131072`: the native context is 262,144 tokens; 128k leaves a
   large KV pool on one H100. Raise it if the startup log shows enough KV capacity.
+
+`models/qwen3.8-27b-mtp.env` is identical plus MTP speculative decoding with the
+checkpoint's built-in draft head (`--speculative-config
+{"method":"mtp","num_speculative_tokens":3}`): ~2.3× faster single-stream
+generation in our benchmark, same output distribution, not bit-identical outputs.
 
 Sampling and reasoning settings are chosen by the client per request. The model
 card recommends `temperature=1.0, top_p=0.95, top_k=20` in thinking mode and
