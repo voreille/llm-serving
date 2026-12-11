@@ -5,6 +5,7 @@ description = "Local vLLM serving of reasoning models behind an OpenAI-compatibl
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "vllm==0.32.0",
+  "openai>=2.25",  # Used directly by scripts/check_endpoint.py.
   # Listed explicitly so they resolve from the CUDA 12.9 index (PyPI builds target CUDA 13):
   # uv applies [tool.uv.sources] to direct dependencies only.
   "torch==2.13.0",
